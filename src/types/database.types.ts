@@ -22,6 +22,7 @@ export type Database = {
           slug: string
           sort_order: number
         }
+        ComputedFields: never
         Insert: {
           icon?: string
           id?: number
@@ -42,15 +43,18 @@ export type Database = {
         Row: {
           created_at: string
           id: string
+          image_url: string | null
           message: string
           need_id: string
           offer_id: string | null
           receiver_id: string
           sender_id: string
         }
+        ComputedFields: never
         Insert: {
           created_at?: string
           id?: string
+          image_url?: string | null
           message: string
           need_id: string
           offer_id?: string | null
@@ -60,6 +64,7 @@ export type Database = {
         Update: {
           created_at?: string
           id?: string
+          image_url?: string | null
           message?: string
           need_id?: string
           offer_id?: string | null
@@ -115,6 +120,7 @@ export type Database = {
           updated_at: string
           user_id: string
         }
+        ComputedFields: never
         Insert: {
           address_label?: string | null
           budget_or_offer_details?: string | null
@@ -179,6 +185,7 @@ export type Database = {
           swap_offered_details: string | null
           updated_at: string
         }
+        ComputedFields: never
         Insert: {
           conditions?: string | null
           created_at?: string
@@ -233,6 +240,7 @@ export type Database = {
           rating_count: number
           updated_at: string
         }
+        ComputedFields: never
         Insert: {
           avatar_url?: string | null
           created_at?: string
@@ -267,6 +275,7 @@ export type Database = {
           updated_at: string
           user_id: string
         }
+        ComputedFields: never
         Insert: {
           created_at?: string
           platform?: string
@@ -301,6 +310,7 @@ export type Database = {
           reviewee_id: string
           reviewer_id: string
         }
+        ComputedFields: never
         Insert: {
           comment?: string | null
           created_at?: string
@@ -581,10 +591,11 @@ export type Database = {
         }[]
       }
       send_message: {
-        Args: { p_body: string; p_need_id: string }
+        Args: { p_body: string; p_image_url?: string; p_need_id: string }
         Returns: {
           created_at: string
           id: string
+          image_url: string | null
           message: string
           need_id: string
           offer_id: string | null

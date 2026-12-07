@@ -1,4 +1,6 @@
 import { Ionicons } from '@expo/vector-icons';
+import { Image } from 'expo-image';
+import * as ImagePicker from 'expo-image-picker';
 import { useLocalSearchParams, useRouter } from 'expo-router';
 import { useEffect, useRef, useState } from 'react';
 import {
@@ -16,6 +18,7 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { MessageBubble } from '@/components/chat';
 import { AppText, Avatar, Button, Screen } from '@/components/ui';
 import { useAuth } from '@/features/auth/auth-provider';
+import { uploadChatImage } from '@/features/chat/api';
 import { getChatErrorMessage } from '@/features/chat/errors';
 import {
   useChatAccess,
@@ -44,6 +47,7 @@ export default function ChatScreen() {
   const resolvedNeedId = Array.isArray(needId) ? needId[0] : needId;
   const scrollRef = useRef<ScrollView>(null);
   const [input, setInput] = useState('');
+  const [pendingImage, setPendingImage] = useState<ImagePicker.ImagePickerAsset | null>(null);
   const [feedback, setFeedback] = useState<string | null>(null);
   const needQuery = useNeedDetail(resolvedNeedId);
   const offersQuery = useNeedOffers(resolvedNeedId);
@@ -61,7 +65,10 @@ export default function ChatScreen() {
     ? (acceptedOffer?.supplier ?? derivedOther)
     : (need?.author ?? derivedOther);
   const otherName = otherUser?.full_name ?? 'Chat del pedido';
-  const canSend = input.trim().length > 0 && accessQuery.data === true && !sendMessage.isPending;
+  const canSend =
+    (input.trim().length > 0 || pendingImage !== null) &&
+    accessQuery.data === true &&
+    !sendMessage.isPending;
   const isLoading =
     needQuery.isLoading ||
     accessQuery.isLoading ||
@@ -76,18 +83,67 @@ export default function ChatScreen() {
   const handleSend = async () => {
     const text = input.trim();
 
-    if (!text || !resolvedNeedId) {
+    if ((!text && !pendingImage) || !resolvedNeedId || !user?.id) {
       return;
     }
 
     setFeedback(null);
 
     try {
-      await sendMessage.mutateAsync(text);
+      const imageUrl = pendingImage ? await uploadChatImage(user.id, pendingImage) : undefined;
+      await sendMessage.mutateAsync({ body: text, imageUrl });
       setInput('');
+      setPendingImage(null);
     } catch (error) {
       setFeedback(getChatErrorMessage(error));
     }
+  };
+
+  const pickImage = async (result: ImagePicker.ImagePickerResult) => {
+    if (!result.canceled && result.assets[0]) {
+      setPendingImage(result.assets[0]);
+    }
+  };
+
+  const pickFromLibrary = async () => {
+    const permission = await ImagePicker.requestMediaLibraryPermissionsAsync();
+    if (!permission.granted) {
+      Alert.alert('Permiso necesario', 'Necesitamos acceso a tus fotos para adjuntar una imagen.');
+      return;
+    }
+
+    const result = await ImagePicker.launchImageLibraryAsync({
+      mediaTypes: ['images'],
+      quality: 0.8,
+    });
+    await pickImage(result);
+  };
+
+  const pickFromCamera = async () => {
+    const permission = await ImagePicker.requestCameraPermissionsAsync();
+    if (!permission.granted) {
+      Alert.alert('Permiso necesario', 'Necesitamos acceso a la cámara para tomar una foto.');
+      return;
+    }
+
+    const result = await ImagePicker.launchCameraAsync({
+      mediaTypes: ['images'],
+      quality: 0.8,
+    });
+    await pickImage(result);
+  };
+
+  const handleAttach = () => {
+    if (Platform.OS === 'web') {
+      void pickFromLibrary();
+      return;
+    }
+
+    Alert.alert('Adjuntar foto', 'Elige una opción', [
+      { text: 'Tomar foto', onPress: () => void pickFromCamera() },
+      { text: 'Elegir de la galería', onPress: () => void pickFromLibrary() },
+      { text: 'Cancelar', style: 'cancel' },
+    ]);
   };
 
   if (isLoading) {
@@ -249,13 +305,34 @@ export default function ChatScreen() {
           className="border-t border-line bg-surface px-4 pt-2.5"
           style={{ paddingBottom: Math.max(insets.bottom, 10) }}
         >
+          {pendingImage ? (
+            <View className="mb-2 flex-row items-center gap-2 self-start rounded-xl border border-line bg-bg p-2">
+              <Image
+                source={{ uri: pendingImage.uri }}
+                className="h-14 w-14 rounded-lg"
+                contentFit="cover"
+                accessibilityLabel="Foto por enviar"
+              />
+              <AppText
+                className="max-w-[150px] text-[11px] font-semibold text-slate-600"
+                numberOfLines={1}
+              >
+                Foto lista para enviar
+              </AppText>
+              <Pressable
+                accessibilityLabel="Quitar foto"
+                className="rounded-full bg-line p-1.5"
+                onPress={() => setPendingImage(null)}
+              >
+                <Ionicons name="close" size={13} color={palette.muted} />
+              </Pressable>
+            </View>
+          ) : null}
           <View className="flex-row items-end gap-2">
             <Pressable
               accessibilityLabel="Adjuntar"
               className="h-11 w-11 items-center justify-center rounded-full border border-line"
-              onPress={() =>
-                Alert.alert('Adjuntos', 'Las fotos en el chat llegarán en una próxima fase.')
-              }
+              onPress={handleAttach}
             >
               <Ionicons name="add" size={21} color={palette.muted} />
             </Pressable>

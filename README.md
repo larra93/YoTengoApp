@@ -26,6 +26,8 @@ Fase 8b (mapa de pedidos): pantalla `/map` con Leaflet + OpenStreetMap dentro de
 
 Fase 8c (búsqueda de pedidos): barra "¿Qué puedes ofrecer?" en Explorar que busca pedidos abiertos de otros vecinos por título o descripción (RPC `search_needs`, búsqueda literal insensible a mayúsculas, respeta los chips de categoría/tipo y agrega distancia si hay ubicación); está pensada para el modo "tengo": encuentras rápido la demanda a la que puedes ofrecer y, si nadie pidió lo que buscas, el estado vacío te invita a publicar tu pedido.
 
+Fase 8d (fotos en el chat): el botón "+" del chat adjunta imágenes desde la cámara o la galería (bucket `chat-images`, límite 5 MB), con miniatura pendiente antes de enviar; la burbuja muestra la foto (sola o con texto) y el mensaje de push usa un texto de respaldo cuando solo hay foto. `chat_messages` admite `message` nulo solo si hay `image_url`.
+
 ## Requisitos
 
 - Node.js 20 o superior.

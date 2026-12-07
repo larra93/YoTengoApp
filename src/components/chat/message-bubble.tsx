@@ -1,4 +1,5 @@
 import { format, parseISO } from 'date-fns';
+import { Image } from 'expo-image';
 import { View } from 'react-native';
 
 import { AppText } from '@/components/ui';
@@ -23,13 +24,23 @@ export function MessageBubble({ message, mine, showSender }: MessageBubbleProps)
       ) : null}
       <View
         className={cn(
-          'rounded-2xl px-3.5 py-2.5',
+          'gap-1.5 rounded-2xl px-3.5 py-2.5',
           mine ? 'rounded-br-md bg-brand' : 'rounded-bl-md border border-line bg-surface',
         )}
       >
-        <AppText className={cn('text-sm leading-5', mine ? 'text-white' : 'text-ink')}>
-          {message.message}
-        </AppText>
+        {message.image_url ? (
+          <Image
+            source={{ uri: message.image_url }}
+            className="h-48 w-56 rounded-xl"
+            contentFit="cover"
+            accessibilityLabel="Foto del mensaje"
+          />
+        ) : null}
+        {message.message ? (
+          <AppText className={cn('text-sm leading-5', mine ? 'text-white' : 'text-ink')}>
+            {message.message}
+          </AppText>
+        ) : null}
       </View>
       <AppText variant="caption" className="px-1 text-[10px]">
         {format(parseISO(message.created_at), 'HH:mm')}

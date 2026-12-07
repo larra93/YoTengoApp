@@ -173,7 +173,7 @@ export default function ActivityScreen() {
                         </AppText>
                       </View>
                       <AppText variant="caption" numberOfLines={1} className="text-slate-600">
-                        {message.message}
+                        {message.message ?? 'Adjuntó una foto'}
                       </AppText>
                       {message.need ? (
                         <AppText variant="caption" className="text-[10px]" numberOfLines={1}>

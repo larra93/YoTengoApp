@@ -1,3 +1,6 @@
+import type { ImagePickerAsset } from 'expo-image-picker';
+
+import { getImageExtension, imageAssetToArrayBuffer } from '@/lib/storage';
 import { supabase } from '@/lib/supabase';
 import type { Database } from '@/types/database.types';
 import type { ChatMessageWithSender, PublicProfile } from '@/types';
@@ -5,7 +8,7 @@ import type { ChatMessageWithSender, PublicProfile } from '@/types';
 const PUBLIC_PROFILE_SELECT = 'id, full_name, avatar_url, rating_avg, rating_count, neighborhood';
 
 const MESSAGE_SELECT = `
-  id, need_id, offer_id, sender_id, receiver_id, message, created_at,
+  id, need_id, offer_id, sender_id, receiver_id, message, image_url, created_at,
   sender:profiles!chat_messages_sender_id_fkey(${PUBLIC_PROFILE_SELECT})
 `;
 
@@ -47,6 +50,7 @@ function mapMessageRow(row: ChatRowWithSender): ChatMessageWithSender {
     sender_id: row.sender_id,
     receiver_id: row.receiver_id,
     message: row.message,
+    image_url: row.image_url,
     created_at: row.created_at,
     sender: toPublicProfile(row.sender),
   };
@@ -84,10 +88,11 @@ export async function listRecentIncomingMessages(userId: string, limit = 10) {
   }));
 }
 
-export async function sendChatMessage(needId: string, body: string) {
+export async function sendChatMessage(needId: string, body: string, imageUrl?: string) {
   const { data, error } = await supabase.rpc('send_message', {
     p_need_id: needId,
     p_body: body,
+    p_image_url: imageUrl,
   });
 
   if (error) {
@@ -95,6 +100,26 @@ export async function sendChatMessage(needId: string, body: string) {
   }
 
   return data;
+}
+
+export async function uploadChatImage(userId: string, asset: ImagePickerAsset) {
+  const extension = getImageExtension(asset);
+  const path = `${userId}/chat-${Date.now()}.${extension}`;
+  const bytes = await imageAssetToArrayBuffer(asset);
+
+  const { error } = await supabase.storage.from('chat-images').upload(path, bytes, {
+    contentType: asset.mimeType ?? 'image/jpeg',
+    cacheControl: '3600',
+    upsert: false,
+  });
+
+  if (error) {
+    throw error;
+  }
+
+  const { data } = supabase.storage.from('chat-images').getPublicUrl(path);
+
+  return data.publicUrl;
 }
 
 export function canAccessChat(needId: string, userId: string) {

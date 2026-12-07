@@ -63,7 +63,8 @@ export function useSendChatMessage(needId: string) {
   const queryClient = useQueryClient();
 
   return useMutation({
-    mutationFn: (body: string) => sendChatMessage(needId, body),
+    mutationFn: ({ body, imageUrl }: { body: string; imageUrl?: string }) =>
+      sendChatMessage(needId, body, imageUrl),
     onSuccess: async () => {
       await queryClient.invalidateQueries({ queryKey: queryKeys.chat.byNeed(needId) });
     },
