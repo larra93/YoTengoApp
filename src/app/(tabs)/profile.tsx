@@ -90,6 +90,11 @@ export default function ProfileScreen() {
       return;
     }
 
+    if (label === 'Ayuda y soporte') {
+      router.push('/help');
+      return;
+    }
+
     Alert.alert(label, 'Esta sección se habilitará en una próxima fase.');
   };
 

@@ -1,11 +1,12 @@
 import { Ionicons } from '@expo/vector-icons';
-import { useRouter } from 'expo-router';
+import { useLocalSearchParams, useRouter } from 'expo-router';
 import { ActivityIndicator, Alert, Pressable, View } from 'react-native';
 
 import { NeedsMap } from '@/components/needs';
 import { AppText, Screen } from '@/components/ui';
 import { useAuth } from '@/features/auth/auth-provider';
-import { useMapNeeds } from '@/features/needs/use-needs';
+import { parseNeedLocation } from '@/features/needs/api';
+import { useMapNeeds, useNeedDetail } from '@/features/needs/use-needs';
 import { useViewerLocation } from '@/features/needs/use-viewer-location';
 import type { NeedWithRelations } from '@/types';
 import { palette } from '@/theme/tokens';
@@ -14,13 +15,25 @@ type LocatedNeed = NeedWithRelations & { latitude: number; longitude: number };
 
 export default function MapScreen() {
   const router = useRouter();
+  const params = useLocalSearchParams<{ needId?: string }>();
+  const needId = Array.isArray(params.needId) ? params.needId[0] : params.needId;
   const { user } = useAuth();
   const { location, requestLocation, isRequesting } = useViewerLocation();
   const needsQuery = useMapNeeds(location, user?.id);
-  const needs = (needsQuery.data ?? []).filter(
+  const focusQuery = useNeedDetail(needId);
+  const focusNeed = focusQuery.data;
+  const focus = parseNeedLocation(focusNeed?.location ?? null);
+  const center = focus ?? location;
+  const nearby = (needsQuery.data ?? []).filter(
     (need): need is LocatedNeed =>
       typeof need.latitude === 'number' && typeof need.longitude === 'number',
   );
+  const needs = focusNeed
+    ? nearby.some((need) => need.id === focusNeed.id) || !focus
+      ? nearby
+      : [...nearby, { ...focusNeed, latitude: focus.latitude, longitude: focus.longitude }]
+    : nearby;
+  const isLoading = Boolean(needId) && focusQuery.isLoading ? true : needsQuery.isLoading && !focus;
 
   const requestLocationAccess = async () => {
     const nextLocation = await requestLocation();
@@ -57,7 +70,7 @@ export default function MapScreen() {
       </View>
 
       <View className="flex-1 px-5 pb-5">
-        {!location ? (
+        {!center ? (
           <View className="gap-3">
             <Pressable
               className="flex-row items-center gap-2 rounded-xl border border-amber-200 bg-amber-50 p-3"
@@ -80,12 +93,12 @@ export default function MapScreen() {
               </AppText>
             </View>
           </View>
-        ) : needsQuery.isLoading ? (
+        ) : isLoading ? (
           <View className="items-center gap-2 rounded-card border border-dashed border-slate-300 bg-surface px-6 py-10">
             <ActivityIndicator size="small" color={palette.brand} />
             <AppText variant="muted">Cargando pedidos cercanos...</AppText>
           </View>
-        ) : needsQuery.error ? (
+        ) : needsQuery.error && !focusNeed ? (
           <View className="items-center gap-2 rounded-card border border-dashed border-slate-300 bg-surface px-6 py-10">
             <Ionicons name="cloud-offline-outline" size={26} color={palette.placeholder} />
             <AppText variant="subtitle">No pudimos cargar el mapa</AppText>
@@ -101,7 +114,7 @@ export default function MapScreen() {
           </View>
         ) : (
           <View className="flex-1 overflow-hidden rounded-card border border-line">
-            <NeedsMap needs={needs} center={location} onNeedPress={openNeed} />
+            <NeedsMap needs={needs} center={center} onNeedPress={openNeed} />
             {needs.length === 0 ? (
               <View
                 pointerEvents="none"

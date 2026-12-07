@@ -28,6 +28,8 @@ Fase 8c (búsqueda de pedidos): barra "¿Qué puedes ofrecer?" en Explorar que b
 
 Fase 8d (fotos en el chat): el botón "+" del chat adjunta imágenes desde la cámara o la galería (bucket `chat-images`, límite 5 MB), con miniatura pendiente antes de enviar; la burbuja muestra la foto (sola o con texto) y el mensaje de push usa un texto de respaldo cuando solo hay foto. `chat_messages` admite `message` nulo solo si hay `image_url`.
 
+Fase 8e (placeholders): compartir pedido desde el detalle (Share nativo con deep link `yotengoapp://`; en web usa `navigator.share` o copia el enlace), botón "Ver referencia en el mapa" que abre `/map` centrado en las coordenadas del pedido (`parseNeedLocation`, GeoJSON o EWKT), pantalla de Ayuda con preguntas frecuentes (`/help`), e icono propio —"Y" blanca sobre teal `#0F766E`— para icono, splash, favicon e iconos adaptativos de Android; iOS usa el PNG en vez del proyecto `.icon` de Expo.
+
 ## Requisitos
 
 - Node.js 20 o superior.

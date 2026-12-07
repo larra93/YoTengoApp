@@ -64,6 +64,33 @@ export interface CreateNeedInput {
   longitude?: number;
 }
 
+export function parseNeedLocation(
+  location: string | null,
+): { latitude: number; longitude: number } | null {
+  if (!location) {
+    return null;
+  }
+
+  try {
+    const parsed = JSON.parse(location) as { type?: string; coordinates?: number[] };
+    const [longitude, latitude] = parsed.coordinates ?? [];
+
+    if (parsed.type !== 'Point' || typeof latitude !== 'number' || typeof longitude !== 'number') {
+      return null;
+    }
+
+    return { latitude, longitude };
+  } catch {
+    const match = /^SRID=4326;POINT\(([-\d.]+) ([-\d.]+)\)$/i.exec(location.trim());
+
+    if (!match) {
+      return null;
+    }
+
+    return { latitude: Number(match[2]), longitude: Number(match[1]) };
+  }
+}
+
 function toPublicProfile(row: PublicProfileRow | null): PublicProfile | null {
   if (!row) {
     return null;

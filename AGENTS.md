@@ -75,6 +75,7 @@ src/
     my-needs.tsx       Mis pedidos con todos los estados
     user/[id].tsx      Perfil público de un vecino
     activity.tsx      Centro de actividad (ofertas, mensajes, reseñas)
+    help.tsx          Ayuda y soporte (FAQ)
     map.tsx           Mapa de pedidos cercanos (WebView + Leaflet)
   components/
     ui/                Componentes base (Screen, Button, Card, Field...)
@@ -139,5 +140,6 @@ src/
 - Fase 8b: mapa de pedidos — ruta `/map` con WebView + Leaflet (tiles de OpenStreetMap), marcadores con foto de los pedidos abiertos a menos de 10 km (`nearby_needs` devuelve latitud/longitud desde la migración `20261118000001`), toque para abrir el detalle y botón de mapa en Explorar. En web, `needs-map.web.tsx` muestra un aviso de que el mapa solo está en la app móvil.
 - Fase 8c: búsqueda de pedidos (modo "tengo") — barra "¿Qué puedes ofrecer?" en Explorar con debounce de 300 ms que llama a la RPC `search_needs` (búsqueda literal de título/descripción sobre pedidos abiertos ajenos, respeta categoría/tipo y agrega distancia con ubicación); resultados con `keepPreviousData` y estado vacío con CTA a publicar. Funciona igual en web.
 - Fase 8d: fotos en el chat — "+" del chat con cámara/galería (permiso explícito, miniatura pendiente antes de enviar), upload al bucket `chat-images` y `send_message(p_need_id, p_body, p_image_url)`; la burbuja renderiza la imagen (sola o con texto) y `notify_chat_message` usa respaldo "Te envió una foto" cuando el mensaje es nulo. `chat_messages` permite `message` nulo solo si hay `image_url`.
+- Fase 8e: placeholders — compartir pedido con `Share` + `Linking.createURL` (en web `navigator.share` o clipboard), botón de mapa del detalle → `/map?needId=` centrado con `parseNeedLocation` (GeoJSON o EWKT; sin parámetro el mapa mantiene el comportamiento anterior), pantalla `/help` con FAQ enlazada desde el perfil, e iconos propios ("Y" blanca sobre teal) en `assets/images`; `ios.icon` apunta al PNG, no al proyecto `.icon`.
 
 La app requiere `.env` con credenciales de Supabase desde la Fase 2. No importar `service_role` ni claves secretas en ningún archivo del cliente.

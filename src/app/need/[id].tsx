@@ -1,7 +1,16 @@
 import { Ionicons } from '@expo/vector-icons';
 import { Image } from 'expo-image';
+import { createURL } from 'expo-linking';
 import { useLocalSearchParams, useRouter } from 'expo-router';
-import { ActivityIndicator, Alert, Pressable, ScrollView, View } from 'react-native';
+import {
+  ActivityIndicator,
+  Alert,
+  Platform,
+  Pressable,
+  ScrollView,
+  Share,
+  View,
+} from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { CategoryThumb } from '@/components/needs';
@@ -77,6 +86,41 @@ export default function NeedDetailScreen() {
   const myReview = (reviewsQuery.data ?? []).find((review) => review.reviewer_id === user?.id);
   const canReview = need?.status === 'completed' && isParticipant && !myReview;
   const reviews = reviewsQuery.data ?? [];
+
+  const handleShare = async () => {
+    if (!needId) {
+      return;
+    }
+
+    const url = createURL(`/need/${needId}`);
+    const message = `Mira este pedido en YoTengoApp: ${url}`;
+
+    if (Platform.OS === 'web') {
+      try {
+        if (typeof navigator !== 'undefined' && navigator.share) {
+          await navigator.share({ text: message });
+          return;
+        }
+
+        await navigator.clipboard.writeText(url);
+        Alert.alert('Enlace copiado', 'El enlace del pedido quedó en tu portapapeles.');
+      } catch (error) {
+        if (error instanceof Error && error.name === 'AbortError') {
+          return;
+        }
+
+        Alert.alert('No pudimos compartir', 'Intenta nuevamente.');
+      }
+
+      return;
+    }
+
+    try {
+      await Share.share({ message });
+    } catch {
+      return;
+    }
+  };
 
   const handleComplete = () => {
     if (!need) {
@@ -173,9 +217,7 @@ export default function NeedDetailScreen() {
         <Pressable
           accessibilityLabel="Compartir"
           className="h-10 w-10 items-center justify-center rounded-full border border-line bg-surface"
-          onPress={() =>
-            Alert.alert('Compartir', 'El enlace público se habilitará en una próxima fase.')
-          }
+          onPress={() => void handleShare()}
         >
           <Ionicons name="share-outline" size={18} color={palette.ink} />
         </Pressable>
@@ -284,9 +326,7 @@ export default function NeedDetailScreen() {
 
         <Pressable
           className="mx-5 mt-4 flex-row items-center gap-3 rounded-card border border-line bg-surface p-4"
-          onPress={() =>
-            Alert.alert('Mapa', 'El mapa con PostGIS se habilitará en una próxima fase.')
-          }
+          onPress={() => router.push({ pathname: '/map', params: { needId } })}
         >
           <View className="h-10 w-10 items-center justify-center rounded-full bg-brand-soft">
             <Ionicons name="map-outline" size={19} color={palette.brandDark} />
