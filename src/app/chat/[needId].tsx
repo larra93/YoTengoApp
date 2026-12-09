@@ -32,13 +32,6 @@ import { cn } from '@/lib/cn';
 import { formatClp, formatDateRange, getInitials } from '@/lib/format';
 import { palette } from '@/theme/tokens';
 
-const QUICK_REPLIES = [
-  'Hola, ¿sigue disponible?',
-  '¿Podemos coordinar por acá?',
-  '¿A qué hora te acomoda?',
-  'Sí, me sirve. Gracias.',
-];
-
 export default function ChatScreen() {
   const { needId } = useLocalSearchParams<{ needId: string; offerId?: string }>();
   const router = useRouter();
@@ -91,6 +84,11 @@ export default function ChatScreen() {
 
     try {
       const imageUrl = pendingImage ? await uploadChatImage(user.id, pendingImage) : undefined;
+
+      if (imageUrl) {
+        await Image.prefetch(imageUrl).catch(() => undefined);
+      }
+
       await sendMessage.mutateAsync({ body: text, imageUrl });
       setInput('');
       setPendingImage(null);
@@ -282,24 +280,6 @@ export default function ChatScreen() {
             <AppText className="text-[11px] font-semibold text-danger">{feedback}</AppText>
           </View>
         ) : null}
-
-        <ScrollView
-          horizontal
-          showsHorizontalScrollIndicator={false}
-          className="border-t border-line bg-bg"
-          contentContainerStyle={{ paddingHorizontal: 20, paddingVertical: 10, gap: 8 }}
-          keyboardShouldPersistTaps="handled"
-        >
-          {QUICK_REPLIES.map((reply) => (
-            <Pressable
-              key={reply}
-              className="rounded-full border border-line bg-surface px-3 py-2"
-              onPress={() => setInput(reply)}
-            >
-              <AppText className="text-[11px] font-semibold text-slate-600">{reply}</AppText>
-            </Pressable>
-          ))}
-        </ScrollView>
 
         <View
           className="border-t border-line bg-surface px-4 pt-2.5"

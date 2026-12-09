@@ -2,6 +2,7 @@ import { useEffect } from 'react';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import type { RealtimePostgresChangesPayload } from '@supabase/supabase-js';
 
+import { useAuth } from '@/features/auth/auth-provider';
 import { queryKeys } from '@/lib/query-keys';
 import { supabase } from '@/lib/supabase';
 import type { ChatMessage, ChatMessageWithSender } from '@/types';
@@ -61,11 +62,31 @@ export function useChatAccess(needId: string | undefined, userId: string | undef
 
 export function useSendChatMessage(needId: string) {
   const queryClient = useQueryClient();
+  const { profile } = useAuth();
 
   return useMutation({
     mutationFn: ({ body, imageUrl }: { body: string; imageUrl?: string }) =>
       sendChatMessage(needId, body, imageUrl),
-    onSuccess: async () => {
+    onSuccess: async (row) => {
+      if (profile) {
+        const sender = {
+          id: profile.id,
+          full_name: profile.full_name,
+          avatar_url: profile.avatar_url,
+          rating_avg: profile.rating_avg,
+          rating_count: profile.rating_count,
+          neighborhood: profile.neighborhood,
+        };
+
+        queryClient.setQueryData<ChatMessageWithSender[]>(queryKeys.chat.byNeed(needId), (old) => {
+          if (!old || old.some((message) => message.id === row.id)) {
+            return old;
+          }
+
+          return [...old, { ...row, sender }];
+        });
+      }
+
       await queryClient.invalidateQueries({ queryKey: queryKeys.chat.byNeed(needId) });
     },
   });
